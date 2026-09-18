@@ -30,6 +30,7 @@
 | 曲目详情 | `/track/detail` | 使用 PC 接口，可能需要 Cookie 或签名 header |
 | 视频详情 | `/video/detail` | 已实现 POST（bodyOnly），支持登录态视频详情查询 |
 | 播放信息 | `/media/player` | App 播放信息接口，默认只返回脱敏后的播放字段摘要 |
+| 歌曲评论 | `/comment` | 已实现 GET/POST，返回歌曲评论列表 |
 | 分享页歌曲解析 | `/song/detail` | 支持 `track_id` 或分享链接 |
 | 分享链接解析 | `/share/resolve` | 已实现 GET/POST，解析 track/playlist/video 资源 ID |
 | 歌词 | `/lyric` | 基于分享页或 H5 SEO 结果提取 |

@@ -1,0 +1,2394 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "qishui-api",
+    "version": "1.0.0",
+    "description": "汽水音乐 API 服务"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3300"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "LocalSession": {
+        "type": "object",
+        "properties": {
+          "sessionid": {
+            "type": "string",
+            "description": "扫码确认返回的本地会话标识"
+          }
+        },
+        "required": [
+          "sessionid"
+        ]
+      },
+      "WebResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {},
+          "trace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "trace_id"
+        ]
+      },
+      "MobileSearchInput": {
+        "type": "object",
+        "properties": {
+          "keywords": {
+            "type": "string"
+          },
+          "cursor": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ],
+            "description": "首页省略，翻页建议使用上游游标字符串"
+          },
+          "source_strategy": {
+            "type": "string",
+            "description": "可选，分页时复用上次响应的 car_search_* 或 public_candidates 来源"
+          },
+          "search_id": {
+            "type": "string",
+            "description": "可选的搜索标识，同次翻页可复用"
+          }
+        },
+        "required": [
+          "keywords"
+        ]
+      }
+    },
+    "parameters": {
+      "SearchKeywords": {
+        "name": "keywords",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "SearchCursor": {
+        "name": "cursor",
+        "in": "query",
+        "schema": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ],
+          "description": "首页省略，翻页建议使用上游游标字符串"
+        }
+      },
+      "SearchId": {
+        "name": "search_id",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "description": "可选的搜索标识，同次翻页可复用"
+        }
+      },
+      "CandidateCursor": {
+        "name": "cursor",
+        "in": "query",
+        "schema": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:[0-9]+|pub\\.[a-f0-9-]{36}\\.[1-9][0-9]{0,3})$"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ],
+          "description": "原生游标为数字。公开候选翻页须原样传回 pub. 开头的字符串，限同一进程、关键词和分类，五分钟内有效。"
+        }
+      },
+      "CandidateCount": {
+        "name": "count",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 20,
+          "description": "控制公开候选页大小，默认最大 50。车机版和手机版页大小由上游决定。"
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "健康检查",
+        "responses": {
+          "200": {
+            "description": "success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/list": {
+      "get": {
+        "summary": "列出已挂载 API",
+        "responses": {
+          "200": {
+            "description": "success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discover": {
+      "get": {
+        "summary": "获取发现页块",
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "获取发现页块",
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/discover/mix": {
+      "get": {
+        "summary": "获取发现页混合流",
+        "parameters": [
+          {
+            "name": "block_type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "获取发现页混合流",
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/recommend/playlist": {
+      "get": {
+        "summary": "获取推荐歌单",
+        "parameters": [
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "获取推荐歌单（POST）",
+        "parameters": [
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/playlist/detail": {
+      "get": {
+        "summary": "获取歌单详情",
+        "parameters": [
+          {
+            "name": "playlist_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "playlist_type",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "获取歌单详情（POST）",
+        "parameters": [
+          {
+            "name": "playlist_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "playlist_type",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/radio/list": {
+      "get": {
+        "summary": "获取电台列表",
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "获取电台列表（POST）",
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/radio/tracks": {
+      "get": {
+        "summary": "获取电台歌曲 Feed",
+        "parameters": [
+          {
+            "name": "radio_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "获取电台歌曲 Feed（POST）",
+        "parameters": [
+          {
+            "name": "radio_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/feed/mode": {
+      "get": {
+        "summary": "获取 Feed 模式",
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "获取 Feed 模式（POST）",
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/feed/mode/guidance": {
+      "get": {
+        "summary": "获取 Feed 模式引导",
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "获取 Feed 模式引导（POST）",
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/search/categories": {
+      "get": {
+        "summary": "读取搜索分类",
+        "responses": {
+          "200": {
+            "description": "search_category_tabs 返回 search_type、name"
+          },
+          "400": {
+            "description": "缺少关键词或来源不可用"
+          },
+          "502": {
+            "description": "上游未提供分类列表"
+          }
+        },
+        "parameters": [
+          {
+            "name": "keywords",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_strategy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "car_search_categories"
+              ]
+            }
+          }
+        ],
+        "description": "默认返回车机版内置的综合、歌曲、音乐人和歌单标签。"
+      },
+      "post": {
+        "summary": "读取搜索分类",
+        "responses": {
+          "200": {
+            "description": "search_category_tabs 返回 search_type、name"
+          },
+          "400": {
+            "description": "缺少关键词或来源不可用"
+          },
+          "502": {
+            "description": "上游未提供分类列表"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "keywords"
+                ],
+                "properties": {
+                  "keywords": {
+                    "type": "string"
+                  },
+                  "source_strategy": {
+                    "type": "string",
+                    "enum": [
+                      "car_search_categories"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "默认返回车机版内置的综合、歌曲、音乐人和歌单标签。"
+      }
+    },
+    "/search": {
+      "get": {
+        "summary": "按歌曲 ID、分享链接或关键词查询",
+        "description": "track_id 和分享链接仍查询 H5 详情。关键词默认使用车机版 car_search_track。按 pages 查看分组，仅在 has_more 为 true 时传回 next_cursor 作为 cursor，复用 search_id 和 source_strategy。车机请求失败返回 502。传 source_strategy=public_candidates 查询从公开详情核对的有限候选，partial=true。matched_keyword 是本批匹配词，歌曲 match_kind 为 title_annotation 时只在标题注释中命中部分关键词，实际歌手见 artists。按 candidate_count、has_more 和 next_cursor 分页。 ",
+        "parameters": [
+          {
+            "name": "keywords",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CandidateCursor"
+          },
+          {
+            "name": "source_strategy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "car_search_track",
+                "public_candidates"
+              ]
+            }
+          },
+          {
+            "name": "search_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "可选的搜索标识，同次翻页可复用"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CandidateCount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，字段见 README"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        }
+      },
+      "post": {
+        "summary": "按歌曲 ID、分享链接或关键词查询",
+        "description": "track_id 和分享链接仍查询 H5 详情。关键词默认使用车机版 car_search_track。按 pages 查看分组，仅在 has_more 为 true 时传回 next_cursor 作为 cursor，复用 search_id 和 source_strategy。车机请求失败返回 502。传 source_strategy=public_candidates 查询从公开详情核对的有限候选，partial=true。matched_keyword 是本批匹配词，歌曲 match_kind 为 title_annotation 时只在标题注释中命中部分关键词，实际歌手见 artists。按 candidate_count、has_more 和 next_cursor 分页。 ",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keywords": {
+                    "type": "string"
+                  },
+                  "track_id": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "cursor": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:[0-9]+|pub\\.[a-f0-9-]{36}\\.[1-9][0-9]{0,3})$"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    ],
+                    "description": "原生游标为数字。公开候选翻页须原样传回 pub. 开头的字符串，限同一进程、关键词和分类，五分钟内有效。"
+                  },
+                  "source_strategy": {
+                    "type": "string",
+                    "enum": [
+                      "car_search_track",
+                      "public_candidates"
+                    ]
+                  },
+                  "search_id": {
+                    "type": "string",
+                    "description": "可选的搜索标识，同次翻页可复用"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 20,
+                    "description": "控制公开候选页大小，默认最大 50。车机版和手机版页大小由上游决定。"
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "keywords"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "track_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "url"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，字段见 README"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        }
+      }
+    },
+    "/track/detail": {
+      "get": {
+        "summary": "PC 曲目详情",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "PC 曲目详情（POST）",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/comment": {
+      "get": {
+        "summary": "获取歌曲评论列表",
+        "description": "返回统一响应 { code, message, data, trace_id }；data.comments 为规范化评论列表。group_id、track_id 或 id 至少传一个。",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "评论 group_id，通常为歌曲 track_id"
+          },
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "歌曲 ID；未传 group_id 时使用"
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "兼容 ID；未传 group_id 和 track_id 时使用"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "group_type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "track"
+            }
+          },
+          {
+            "name": "image_strategy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "tplv-luna-shrink:200:200"
+            }
+          },
+          {
+            "name": "sort_type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "hot"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success，data 包含 comments、total、cursor、has_more、upstream",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "获取歌曲评论列表（POST）",
+        "description": "返回统一响应 { code, message, data, trace_id }；group_id、track_id 或 id 至少传一个。",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "group_id": {
+                    "type": "string"
+                  },
+                  "track_id": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string",
+                    "description": "兼容 ID；未传 group_id 和 track_id 时使用"
+                  },
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "default": 20,
+                    "maximum": 50
+                  },
+                  "group_type": {
+                    "type": "string",
+                    "default": "track"
+                  },
+                  "image_strategy": {
+                    "type": "string",
+                    "default": "tplv-luna-shrink:200:200"
+                  },
+                  "sort_type": {
+                    "type": "string",
+                    "default": "hot"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success，data 包含 comments、total、cursor、has_more、upstream",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/song/detail": {
+      "get": {
+        "summary": "解析歌曲详情",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "解析歌曲详情（POST）",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/lyric": {
+      "get": {
+        "summary": "解析歌词",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "解析歌词（POST）",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/h5/seo/track": {
+      "get": {
+        "summary": "H5 SEO 曲目接口",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "H5 SEO 曲目接口（POST）",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/audio/info": {
+      "get": {
+        "summary": "解析音频信息与可见解密字段",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_raw",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "解析音频信息与可见解密字段（POST）",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_raw",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/download/url": {
+      "get": {
+        "summary": "解析曲目音频下载地址",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "解析曲目音频下载地址（POST）",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/download/file": {
+      "post": {
+        "summary": "受控下载音频文件并返回 base64",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "audio_url": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "track_id": {
+                    "type": "string"
+                  },
+                  "max_bytes": {
+                    "type": "integer",
+                    "default": 52428800
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/decrypt/spade": {
+      "post": {
+        "summary": "解出 spade_a 对应的 AES hex key",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "spade_a": {
+                    "type": "string"
+                  },
+                  "hex_key": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/audio/decrypt": {
+      "post": {
+        "summary": "本地解密加密音频，返回音频 base64 或元数据",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "spade_a": {
+                    "type": "string"
+                  },
+                  "hex_key": {
+                    "type": "string"
+                  },
+                  "audio_base64": {
+                    "type": "string"
+                  },
+                  "audio_url": {
+                    "type": "string"
+                  },
+                  "track_id": {
+                    "type": "string"
+                  },
+                  "return_base64": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "max_bytes": {
+                    "type": "integer",
+                    "default": 52428800
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/search/playlist": {
+      "get": {
+        "summary": "搜索歌单",
+        "parameters": [
+          {
+            "name": "keywords",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CandidateCursor"
+          },
+          {
+            "name": "source_strategy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "car_search_playlist",
+                "public_candidates"
+              ]
+            }
+          },
+          {
+            "name": "search_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "可选的搜索标识，同次翻页可复用"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CandidateCount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "description": "关键词默认使用车机版 car_search_playlist。按 pages 查看分组，仅在 has_more 为 true 时传回 next_cursor 作为 cursor，复用 search_id 和 source_strategy。车机请求失败返回 502。传 source_strategy=public_candidates 查询从公开详情核对的有限候选，partial=true。matched_keyword 是本批匹配词，歌曲 match_kind 为 title_annotation 时只在标题注释中命中部分关键词，实际歌手见 artists。按 candidate_count、has_more 和 next_cursor 分页。 "
+      },
+      "post": {
+        "summary": "搜索歌单",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keywords": {
+                    "type": "string"
+                  },
+                  "cursor": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:[0-9]+|pub\\.[a-f0-9-]{36}\\.[1-9][0-9]{0,3})$"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    ],
+                    "description": "原生游标为数字。公开候选翻页须原样传回 pub. 开头的字符串，限同一进程、关键词和分类，五分钟内有效。"
+                  },
+                  "source_strategy": {
+                    "type": "string",
+                    "enum": [
+                      "car_search_playlist",
+                      "public_candidates"
+                    ]
+                  },
+                  "search_id": {
+                    "type": "string",
+                    "description": "可选的搜索标识，同次翻页可复用"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 20,
+                    "description": "控制公开候选页大小，默认最大 50。车机版和手机版页大小由上游决定。"
+                  }
+                },
+                "required": [
+                  "keywords"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "description": "关键词默认使用车机版 car_search_playlist。按 pages 查看分组，仅在 has_more 为 true 时传回 next_cursor 作为 cursor，复用 search_id 和 source_strategy。车机请求失败返回 502。传 source_strategy=public_candidates 查询从公开详情核对的有限候选，partial=true。matched_keyword 是本批匹配词，歌曲 match_kind 为 title_annotation 时只在标题注释中命中部分关键词，实际歌手见 artists。按 candidate_count、has_more 和 next_cursor 分页。 "
+      }
+    },
+    "/search/mixed": {
+      "get": {
+        "summary": "混合搜索（歌曲/歌单/视频）",
+        "parameters": [
+          {
+            "name": "keywords",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CandidateCursor"
+          },
+          {
+            "name": "source_strategy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "car_search_mixed",
+                "public_candidates"
+              ]
+            }
+          },
+          {
+            "name": "search_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "可选的搜索标识，同次翻页可复用"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CandidateCount"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "description": "关键词默认使用车机版 car_search_mixed。按 pages 查看分组，仅在 has_more 为 true 时传回 next_cursor 作为 cursor，复用 search_id 和 source_strategy。车机请求失败返回 502。传 source_strategy=public_candidates 查询从公开详情核对的有限候选，partial=true。matched_keyword 是本批匹配词，歌曲 match_kind 为 title_annotation 时只在标题注释中命中部分关键词，实际歌手见 artists。按 candidate_count、has_more 和 next_cursor 分页。 "
+      },
+      "post": {
+        "summary": "混合搜索（歌曲/歌单/视频）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keywords": {
+                    "type": "string"
+                  },
+                  "cursor": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:[0-9]+|pub\\.[a-f0-9-]{36}\\.[1-9][0-9]{0,3})$"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    ],
+                    "description": "原生游标为数字。公开候选翻页须原样传回 pub. 开头的字符串，限同一进程、关键词和分类，五分钟内有效。"
+                  },
+                  "source_strategy": {
+                    "type": "string",
+                    "enum": [
+                      "car_search_mixed",
+                      "public_candidates"
+                    ]
+                  },
+                  "search_id": {
+                    "type": "string",
+                    "description": "可选的搜索标识，同次翻页可复用"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 20,
+                    "description": "控制公开候选页大小，默认最大 50。车机版和手机版页大小由上游决定。"
+                  }
+                },
+                "required": [
+                  "keywords"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "description": "关键词默认使用车机版 car_search_mixed。按 pages 查看分组，仅在 has_more 为 true 时传回 next_cursor 作为 cursor，复用 search_id 和 source_strategy。车机请求失败返回 502。传 source_strategy=public_candidates 查询从公开详情核对的有限候选，partial=true。matched_keyword 是本批匹配词，歌曲 match_kind 为 title_annotation 时只在标题注释中命中部分关键词，实际歌手见 artists。按 candidate_count、has_more 和 next_cursor 分页。 "
+      }
+    },
+    "/playlist/feed/media": {
+      "get": {
+        "summary": "获取歌单媒体 Feed",
+        "parameters": [
+          {
+            "name": "playlist_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "获取歌单媒体 Feed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "playlist_id": {
+                    "type": "string"
+                  },
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "default": 10
+                  }
+                },
+                "required": [
+                  "playlist_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/video/detail": {
+      "post": {
+        "summary": "获取视频详情（POST bodyOnly）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "video_id": {
+                    "type": "string"
+                  },
+                  "sessionid": {
+                    "type": "string",
+                    "description": "可选，登录态可通过此字段传入"
+                  },
+                  "include_raw": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "video_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/auth/qrcode": {
+      "get": {
+        "summary": "获取登录二维码",
+        "description": "默认 car 模式使用汽水扫一扫，tfn 模式使用抖音扫一扫。data 包含 source_strategy、scan_app（qishui 或 douyin）、token、qrcode（PNG Data URL）、可选的 qrcode_index_url（仅 aweme://authorizedy 深链）、expire_time（Unix 秒）和 copywriting。二维码和 token 只用于本次授权。",
+        "responses": {
+          "200": {
+            "description": "获取二维码成功"
+          },
+          "502": {
+            "description": "车机授权上游请求失败"
+          },
+          "503": {
+            "description": "车机应用配置或票据模块不可用，详见 data.reason"
+          }
+        }
+      }
+    },
+    "/auth/qrcode/status": {
+      "post": {
+        "summary": "轮询二维码登录状态",
+        "description": "请求体传入取码得到的 token。car 和 tfn 状态为 new、scanned、refused、expired 或 confirmed。确认且完成换票和账号校验后返回 data.profile、data.auth.sessionid 和 data.auth.expire_time（Unix 秒）。该会话仅供当前服务进程的 /auth 接口使用。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "summary": "刷新 tfn 登录票据",
+        "description": "在本地会话到期前调用。换票并确认账号一致后返回 data.profile、data.auth.sessionid 和新的 data.auth.expire_time（Unix 秒）。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalSession"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已刷新会话"
+          },
+          "400": {
+            "description": "参数错误或登录模式不支持"
+          },
+          "401": {
+            "description": "本地会话失效"
+          },
+          "502": {
+            "description": "换票或账号校验失败"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "注销 car 或 tfn 本地会话",
+        "description": "清除当前进程持有的本地会话，保留上游应用授权。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalSession"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已退出，data.logged_out 为 true"
+          },
+          "400": {
+            "description": "参数错误或登录模式不支持"
+          },
+          "401": {
+            "description": "本地会话失效"
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "post": {
+        "summary": "获取当前登录账号信息",
+        "description": "car 和 tfn 模式须在 POST JSON 请求体传入 sessionid，返回 data.profile.id 和 data.profile.nickname。tfn 另含 is_vip 和可选的 avatar_url。PC 兼容模式还可通过 Cookie 请求头传入 PC 登录态。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sessionid": {
+                    "type": "string",
+                    "description": "扫码确认返回的本地会话标识"
+                  }
+                },
+                "required": [
+                  "sessionid"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "获取账号信息成功"
+          },
+          "401": {
+            "description": "车机会话失效，请重新扫码"
+          }
+        }
+      }
+    },
+    "/me/playlists": {
+      "post": {
+        "summary": "获取我的歌单列表",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sessionid": {
+                    "type": "string"
+                  },
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "default": 10
+                  },
+                  "include_raw": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/me/collection/mixed": {
+      "post": {
+        "summary": "获取我的收藏混合流",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sessionid": {
+                    "type": "string"
+                  },
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "default": 10
+                  },
+                  "include_raw": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/share/resolve": {
+      "get": {
+        "summary": "解析分享链接或显式资源 ID",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "track_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "video_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "playlist_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      },
+      "post": {
+        "summary": "解析分享链接或显式资源 ID",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "track_id": {
+                    "type": "string"
+                  },
+                  "video_id": {
+                    "type": "string"
+                  },
+                  "playlist_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/api/capabilities": {
+      "get": {
+        "summary": "获取 API 能力列表",
+        "responses": {
+          "200": {
+            "description": "success"
+          }
+        }
+      }
+    },
+    "/playlist/import": {
+      "get": {
+        "summary": "按顺序读取公开歌单，最多十页，返回续读游标",
+        "description": "至少提供一项：playlist_id、url。长 ID 使用字符串。",
+        "parameters": [
+          {
+            "name": "playlist_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 30
+            }
+          },
+          {
+            "name": "max_pages",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 3
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，字段见 README"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        }
+      },
+      "post": {
+        "summary": "按顺序读取公开歌单，最多十页，返回续读游标",
+        "description": "至少提供一项：playlist_id、url。长 ID 使用字符串。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "playlist_id": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 30
+                  },
+                  "max_pages": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "default": 3
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "playlist_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "url"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，字段见 README"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        }
+      }
+    },
+    "/open/home": {
+      "get": {
+        "summary": "汽水开放平台首页推荐",
+        "parameters": [
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "default": 30
+            }
+          },
+          {
+            "name": "first",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "开放平台错误"
+          }
+        }
+      },
+      "post": {
+        "summary": "汽水开放平台首页推荐",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "开放平台错误"
+          }
+        }
+      }
+    },
+    "/search/suggest": {
+      "get": {
+        "summary": "搜索输入联想",
+        "description": "默认通过车机版 POST /api/luna/v1/platform/search/sug/ 查询输入联想。每项包含 suggestion、content_type 和可空的字符串 id。歌曲可用 id 查询 /track/detail。",
+        "responses": {
+          "200": {
+            "description": "suggestions、source_strategy"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SearchKeywords"
+          },
+          {
+            "name": "source_strategy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "car_suggest",
+                "mobile_suggest"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "搜索输入联想",
+        "description": "默认通过车机版 POST /api/luna/v1/platform/search/sug/ 查询输入联想。每项包含 suggestion、content_type 和可空的字符串 id。歌曲可用 id 查询 /track/detail。",
+        "responses": {
+          "200": {
+            "description": "suggestions、source_strategy"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "keywords"
+                ],
+                "properties": {
+                  "keywords": {
+                    "type": "string"
+                  },
+                  "source_strategy": {
+                    "type": "string",
+                    "enum": [
+                      "car_suggest",
+                      "mobile_suggest"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search/artist": {
+      "get": {
+        "summary": "搜索音乐人",
+        "description": "关键词默认使用车机版 car_search_artist。按 pages 查看分组，仅在 has_more 为 true 时传回 next_cursor 作为 cursor，复用 search_id 和 source_strategy。车机请求失败返回 502。传 source_strategy=public_candidates 查询从公开详情核对的有限候选，partial=true。matched_keyword 是本批匹配词，歌曲 match_kind 为 title_annotation 时只在标题注释中命中部分关键词，实际歌手见 artists。按 candidate_count、has_more 和 next_cursor 分页。 ",
+        "responses": {
+          "200": {
+            "description": "artists、source_strategy、pages"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SearchKeywords"
+          },
+          {
+            "$ref": "#/components/parameters/CandidateCursor"
+          },
+          {
+            "$ref": "#/components/parameters/SearchId"
+          },
+          {
+            "name": "source_strategy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "car_search_artist",
+                "public_candidates"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CandidateCount"
+          }
+        ]
+      },
+      "post": {
+        "summary": "搜索音乐人",
+        "description": "关键词默认使用车机版 car_search_artist。按 pages 查看分组，仅在 has_more 为 true 时传回 next_cursor 作为 cursor，复用 search_id 和 source_strategy。车机请求失败返回 502。传 source_strategy=public_candidates 查询从公开详情核对的有限候选，partial=true。matched_keyword 是本批匹配词，歌曲 match_kind 为 title_annotation 时只在标题注释中命中部分关键词，实际歌手见 artists。按 candidate_count、has_more 和 next_cursor 分页。 ",
+        "responses": {
+          "200": {
+            "description": "artists、source_strategy、pages"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keywords": {
+                    "type": "string"
+                  },
+                  "cursor": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:[0-9]+|pub\\.[a-f0-9-]{36}\\.[1-9][0-9]{0,3})$"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    ],
+                    "description": "原生游标为数字。公开候选翻页须原样传回 pub. 开头的字符串，限同一进程、关键词和分类，五分钟内有效。"
+                  },
+                  "source_strategy": {
+                    "type": "string",
+                    "enum": [
+                      "car_search_artist",
+                      "public_candidates"
+                    ]
+                  },
+                  "search_id": {
+                    "type": "string",
+                    "description": "可选的搜索标识，同次翻页可复用"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 20,
+                    "description": "控制公开候选页大小，默认最大 50。车机版和手机版页大小由上游决定。"
+                  }
+                },
+                "required": [
+                  "keywords"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search/album": {
+      "get": {
+        "summary": "搜索专辑",
+        "description": "默认查询原生接口，明确拒绝时返回 502。传 source_strategy=public_candidates 查询从公开详情核对的有限候选，partial=true。matched_keyword 是本批匹配词，歌曲 match_kind 为 title_annotation 时只在标题注释中命中部分关键词，实际歌手见 artists。按 candidate_count、has_more 和 next_cursor 分页。 ",
+        "responses": {
+          "200": {
+            "description": "albums、source_strategy、pages"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SearchKeywords"
+          },
+          {
+            "$ref": "#/components/parameters/CandidateCursor"
+          },
+          {
+            "$ref": "#/components/parameters/SearchId"
+          },
+          {
+            "name": "source_strategy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "public_candidates"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CandidateCount"
+          }
+        ]
+      },
+      "post": {
+        "summary": "搜索专辑",
+        "description": "默认查询原生接口，明确拒绝时返回 502。传 source_strategy=public_candidates 查询从公开详情核对的有限候选，partial=true。matched_keyword 是本批匹配词，歌曲 match_kind 为 title_annotation 时只在标题注释中命中部分关键词，实际歌手见 artists。按 candidate_count、has_more 和 next_cursor 分页。 ",
+        "responses": {
+          "200": {
+            "description": "albums、source_strategy、pages"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keywords": {
+                    "type": "string"
+                  },
+                  "cursor": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:[0-9]+|pub\\.[a-f0-9-]{36}\\.[1-9][0-9]{0,3})$"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    ],
+                    "description": "原生游标为数字。公开候选翻页须原样传回 pub. 开头的字符串，限同一进程、关键词和分类，五分钟内有效。"
+                  },
+                  "source_strategy": {
+                    "type": "string",
+                    "enum": [
+                      "public_candidates"
+                    ]
+                  },
+                  "search_id": {
+                    "type": "string",
+                    "description": "可选的搜索标识，同次翻页可复用"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 20,
+                    "description": "控制公开候选页大小，默认最大 50。车机版和手机版页大小由上游决定。"
+                  }
+                },
+                "required": [
+                  "keywords"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search/video": {
+      "get": {
+        "summary": "搜索音乐视频",
+        "description": "关键词默认使用车机版 car_search_video。按 pages 查看分组，仅在 has_more 为 true 时传回 next_cursor 作为 cursor，复用 search_id 和 source_strategy。车机请求失败返回 502。",
+        "responses": {
+          "200": {
+            "description": "videos、source_strategy、pages"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SearchKeywords"
+          },
+          {
+            "$ref": "#/components/parameters/SearchCursor"
+          },
+          {
+            "$ref": "#/components/parameters/SearchId"
+          },
+          {
+            "name": "source_strategy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "car_search_video"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "搜索音乐视频",
+        "description": "关键词默认使用车机版 car_search_video。按 pages 查看分组，仅在 has_more 为 true 时传回 next_cursor 作为 cursor，复用 search_id 和 source_strategy。车机请求失败返回 502。",
+        "responses": {
+          "200": {
+            "description": "videos、source_strategy、pages"
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "502": {
+            "description": "上游无数据、格式错误或业务拒绝"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MobileSearchInput"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

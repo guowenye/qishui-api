@@ -1,0 +1,34 @@
+{
+  "name": "qishui-api",
+  "version": "1.0.0",
+  "description": "汽水音乐 Node.js API 服务，整合静态逆向、分享页解析和已验证可用的 Luna 接口。",
+  "main": "app.js",
+  "bin": "./app.js",
+  "scripts": {
+    "test:public": "node --test test/public-metadata.test.js",
+    "check:public": "node test/public-readonly.js",
+    "check:http": "node test/public-http.js",
+    "check:all": "npm run test:public && npm test",
+    "dev": "node --watch app.js",
+    "start": "node app.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "qishui",
+    "soda-music",
+    "luna",
+    "music-api"
+  ],
+  "author": "Smart Music",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@peculiar/x509": "1.13.0",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "pinyin-pro": "3.29.5",
+    "reflect-metadata": "0.2.2"
+  }
+}

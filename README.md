@@ -21,7 +21,7 @@ npm.cmd start
 3. 每秒调用 `POST /auth/qrcode/status`，正文为 `{"token":"..."}`。
 4. 读取 `data.auth.sessionid`，使用 `POST /auth/me`、`POST /auth/refresh` 和 `POST /auth/logout`。
 
-会话、密钥和票据只保存在当前 Node 进程内。服务重启后需要重新扫码。 `refresh` 会重新换票并核对账号 ID。真实流程分析记录在 [docs/tfn-login.md](docs/tfn-login.md)。
+会话、密钥和票据只保存在当前 Node 进程内。服务重启后需要重新扫码。 `refresh` 会重新换票并核对账号 ID。
 
 ## 原生接口
 
@@ -38,9 +38,7 @@ npm.cmd start
 
 完整路由声明见 `/api/capabilities` 和 [openapi.json](openapi.json)。
 
-## 已移除
 
-项目已经移除 MuMu 搜索、Frida/ADB 桥接、手机版搜索签名入口、需要 App 播放上下文的实验性 Feed 接口，以及模拟器测试样本。OpenAPI 文件只声明当前模块目录中存在的路由。
 
 ## 测试
 
